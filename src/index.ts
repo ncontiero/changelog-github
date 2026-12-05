@@ -45,7 +45,7 @@ const changelogFunctions: ChangelogFunctions = {
   },
   getReleaseLine: async (changeset, _, opts) => {
     const options = opts as unknown as Options | undefined;
-    const repo = await getRepo(options);
+    const repo = await getRepo(opts);
     const { GITHUB_SERVER_URL } = await readEnv();
 
     const { exclude } = options ?? {};
