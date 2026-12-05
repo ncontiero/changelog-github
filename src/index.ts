@@ -1,4 +1,4 @@
-import type { ChangelogFunctions } from "@changesets/types";
+import type { ChangelogFunctions, ChangesetMeta } from "@changesets/types";
 
 import { getCommitInfo, getPullRequestInfo } from "@changesets/get-github-info";
 
@@ -14,6 +14,63 @@ interface Options {
 
 const PULL_REQUEST_REGEX = /^\s*(?:pr|pull|pull\s+request):\s*#?(\d+)/im;
 const COMMIT_REGEX = /^\s*commit:\s*(\S+)/im;
+const METADATA_PR_REGEX = /^#?(\d+)$/;
+const LEADING_AT_REGEX = /^@/;
+
+function parsePrNumber(value: unknown): number | undefined {
+  if (typeof value === "number") {
+    return Number.isInteger(value) && value > 0 ? value : undefined;
+  }
+  if (typeof value === "string") {
+    const match = METADATA_PR_REGEX.exec(value.trim());
+    return match ? Number(match[1]) : undefined;
+  }
+  return undefined;
+}
+
+function normalizeUserValue(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const normalized = value.trim().replace(LEADING_AT_REGEX, "");
+  return normalized || undefined;
+}
+
+function collectMetadataUsers(metadata: ChangesetMeta): string[] {
+  const fields = [
+    metadata.author,
+    metadata.authors,
+    metadata.user,
+    metadata.users,
+  ];
+  const users: string[] = [];
+  for (const field of fields) {
+    if (Array.isArray(field)) {
+      for (const item of field) {
+        const user = normalizeUserValue(item);
+        if (user) users.push(user);
+      }
+    } else {
+      const user = normalizeUserValue(field);
+      if (user) users.push(user);
+    }
+  }
+  return users;
+}
+
+function parseMetadata(metadata?: ChangesetMeta): {
+  pr?: number;
+  commit?: string;
+  users: string[];
+} {
+  if (!metadata) return { users: [] };
+
+  const pr = parsePrNumber(metadata.pr ?? metadata.pull);
+  const rawCommit =
+    typeof metadata.commit === "string" ? metadata.commit.trim() : "";
+  const commit = rawCommit || undefined;
+  const users = collectMetadataUsers(metadata);
+
+  return { pr, commit, users };
+}
 
 function getRepo(options?: Options | null | Record<string, unknown>) {
   let repo: string | undefined;
@@ -93,6 +150,14 @@ const changelogFunctions: ChangelogFunctions = {
       })
       .trim();
 
+    const metadataOverrides = parseMetadata(changeset.metadata);
+    const prOverride = metadataOverrides.pr ?? prFromSummary;
+    const commitOverride = metadataOverrides.commit ?? commitFromSummary;
+    const usersOverride = new Set<string>([
+      ...metadataOverrides.users,
+      ...usersFromSummary,
+    ]);
+
     const [firstLine, ...futureLines] = replacedChangelog
       .split("\n")
       .map((l) => l.trimEnd());
@@ -104,17 +169,17 @@ const changelogFunctions: ChangelogFunctions = {
       user: undefined,
     };
 
-    const commitToFetchFrom = commitFromSummary || changeset.commit;
-    if (prFromSummary != null) {
-      const info = await getPullRequestInfo({ pull: prFromSummary, repo });
+    const commitToFetchFrom = commitOverride || changeset.commit;
+    if (prOverride != null) {
+      const info = await getPullRequestInfo({ pull: prOverride, repo });
       links.commit = info?.commit?.markdownLink;
       links.pull = info?.pull.markdownLink;
       links.user = info?.author?.markdownLink;
       userLogin = info?.author?.login;
 
-      if (commitFromSummary) {
-        const shortCommitId = commitFromSummary.slice(0, 7);
-        links.commit = `[\`${shortCommitId}\`](https://github.com/${repo}/commit/${commitFromSummary})`;
+      if (commitOverride) {
+        const shortCommitId = commitOverride.slice(0, 7);
+        links.commit = `[\`${shortCommitId}\`](https://github.com/${repo}/commit/${commitOverride})`;
       }
     } else if (commitToFetchFrom) {
       const info = await getCommitInfo({ commit: commitToFetchFrom, repo });
@@ -125,8 +190,8 @@ const changelogFunctions: ChangelogFunctions = {
     }
 
     let users: string | undefined = undefined;
-    if (usersFromSummary.size > 0) {
-      const usersToThank = Array.from(usersFromSummary).filter(
+    if (usersOverride.size > 0) {
+      const usersToThank = Array.from(usersOverride).filter(
         (u) => !ignoreUsers.has(u.toLowerCase()),
       );
       if (usersToThank.length > 0) {

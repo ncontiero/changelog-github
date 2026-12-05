@@ -141,6 +141,34 @@ const getChangeset = (
   ] as const;
 };
 
+const getChangesetWithMetadata = (
+  metadataYaml: string,
+  commit: string | undefined,
+  summaryContent = "",
+  exclude?: ExcludeOptions,
+  ignoreUsers?: string[],
+) => {
+  return [
+    {
+      ...parse(
+        `---
+pkg: "minor"
+_:
+${metadataYaml}
+---
+
+something
+${summaryContent}
+`,
+      ),
+      id: "some-id",
+      commit,
+    },
+    "minor",
+    { repo, exclude, ignoreUsers },
+  ] as const;
+};
+
 const changeData = changes[0];
 const changeDataWithoutPullRequest = changes[1];
 
@@ -405,4 +433,138 @@ it("ignoreUsers is case-insensitive", async () => {
     - [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) - something
     "
   `);
+});
+
+describe("frontmatter metadata overrides", () => {
+  it.each([
+    ["pr number", `  pr: ${changeData.pull}`],
+    ["pr string with #", `  pr: "#${changeData.pull}"`],
+    ["pull alias", `  pull: ${changeData.pull}`],
+  ])("overrides pr via metadata (%s)", async (_, yaml) => {
+    expect(
+      await getReleaseLine(...getChangesetWithMetadata(yaml, undefined)),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+  });
+
+  it("overrides commit via metadata alone and with pr", async () => {
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          `  commit: ${changeData.commit}`,
+          undefined,
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          [`  pr: ${changeData.pull}`, `  commit: 5d18840`].join("\n"),
+          undefined,
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`5d18840\`](https://github.com/ncontiero/dkcutter/commit/5d18840) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+  });
+
+  it("overrides single author/user via metadata with or without @", async () => {
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          `  author: "@ncontiero"`,
+          changeData.commit,
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(`  user: someone`, changeData.commit),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@someone](https://github.com/someone)! - something\n`,
+    );
+  });
+
+  it("overrides multiple authors/users via metadata arrays", async () => {
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          ["  authors:", "    - '@Andarist'", "    - mitchellhamilton"].join(
+            "\n",
+          ),
+          changeData.commit,
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@Andarist](https://github.com/Andarist), [@mitchellhamilton](https://github.com/mitchellhamilton)! - something\n`,
+    );
+  });
+
+  it("applies ignoreUsers and exclude options with metadata overrides", async () => {
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          ["  pr: 134", "  users:", "    - ncontiero", "    - someone"].join(
+            "\n",
+          ),
+          undefined,
+          "",
+          { commit: true },
+          ["NContiero"],
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) Thanks [@someone](https://github.com/someone)! - something\n`,
+    );
+  });
+
+  it("prefers metadata over summary overrides while stripping summary directives and deduplicating users", async () => {
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          [
+            `  pr: ${changeData.pull}`,
+            `  commit: 5d18840`,
+            `  author: ncontiero`,
+          ].join("\n"),
+          undefined,
+          [
+            "pr: #999",
+            "commit: deadbeef",
+            "author: @ncontiero",
+            "author: @someone",
+          ].join("\n"),
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`5d18840\`](https://github.com/ncontiero/dkcutter/commit/5d18840) Thanks [@ncontiero](https://github.com/ncontiero), [@someone](https://github.com/someone)! - something\n`,
+    );
+  });
+
+  it("ignores invalid metadata values and falls back cleanly", async () => {
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          [
+            `  pr: "invalid"`,
+            `  commit: ""`,
+            `  authors:`,
+            `    - 123`,
+            `    - ""`,
+          ].join("\n"),
+          changeData.commit,
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+  });
 });

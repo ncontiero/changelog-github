@@ -70,7 +70,27 @@ You can also use the `ignoreUsers` array to exclude specific usernames from bein
 
 ## Advanced Usage (Overrides)
 
-You can manually override the PR, commit, or user directly from the changeset summary text! Just include them in your changeset markdown:
+You can manually override the PR, commit, or user directly from the changeset summary text or via frontmatter metadata (`_:` — requires `@changesets/cli >= 3.1.0`).
+
+### Frontmatter Metadata (`_:`)
+
+```markdown
+---
+"my-package": patch
+_:
+  pr: 42
+  commit: 7c3aed7
+  author: ncontiero
+  # or multiple users:
+  # authors: [ncontiero, contributor]
+---
+
+Fixed an annoying bug that crashed the app.
+```
+
+_Note: `pr`/`pull`, `commit`, `author`/`authors`, and `user`/`users` are supported. When both frontmatter metadata and summary directives are present, frontmatter takes precedence for `pr` and `commit`, while authors are merged._
+
+### Summary Text Directives
 
 ```markdown
 ---
