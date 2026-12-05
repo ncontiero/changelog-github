@@ -611,3 +611,46 @@ describe("environment variable fallback", () => {
     );
   });
 });
+
+describe("issue reference auto-linking", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("links bare #123 references in first and continuation lines", async () => {
+    const [changeset, type, opts] = getChangeset("", changeData.commit);
+    changeset.summary =
+      "Fixes #42 and relates to #100\n\nSee #7 for details and #0 / foo#123 untouched";
+
+    expect(await getReleaseLine(changeset, type, opts)).toEqual(
+      [
+        "",
+        "",
+        "- [#134](https://github.com/ncontiero/dkcutter/pull/134) [`bf8e488`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - Fixes [#42](https://github.com/ncontiero/dkcutter/issues/42) and relates to [#100](https://github.com/ncontiero/dkcutter/issues/100)",
+        "  ",
+        "  See [#7](https://github.com/ncontiero/dkcutter/issues/7) for details and #0 / foo#123 untouched",
+      ].join("\n"),
+    );
+  });
+
+  it("preserves existing markdown links without double-linking", async () => {
+    const [changeset, type, opts] = getChangeset("", changeData.commit);
+    changeset.summary =
+      "Already linked [#42](https://example.com/42) and bare #43";
+
+    expect(await getReleaseLine(changeset, type, opts)).toEqual(
+      "\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [`bf8e488`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - Already linked [#42](https://example.com/42) and bare [#43](https://github.com/ncontiero/dkcutter/issues/43)\n",
+    );
+  });
+
+  it("respects GITHUB_SERVER_URL when linking issue references", async () => {
+    vi.stubEnv("GITHUB_SERVER_URL", "https://github.enterprise.local");
+
+    const [changeset, type, opts] = getChangeset("", changeData.commit);
+    changeset.summary = "Fixes #42";
+
+    expect(await getReleaseLine(changeset, type, opts)).toEqual(
+      "\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [`bf8e488`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - Fixes [#42](https://github.enterprise.local/ncontiero/dkcutter/issues/42)\n",
+    );
+  });
+});

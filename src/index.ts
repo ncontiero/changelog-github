@@ -2,6 +2,7 @@ import type { ChangelogFunctions } from "@changesets/types";
 
 import { getCommitInfo, getPullRequestInfo } from "@changesets/get-github-info";
 import { getRepo, readEnv } from "./env";
+import { linkifyIssueRefs } from "./markdown";
 import { resolveOverrides } from "./overrides";
 
 interface Options {
@@ -114,10 +115,13 @@ const changelogFunctions: ChangelogFunctions = {
     if (users && !excludeUser) parts.push(`Thanks ${users}!`);
 
     const prefix = parts.length > 0 ? `${parts.join(" ")} - ` : "";
+    const linkOpts = { serverUrl: GITHUB_SERVER_URL, repo };
+    const summaryFirstLine = linkifyIssueRefs(firstLine, linkOpts);
+    const summaryFutureLines = futureLines.map(
+      (l) => `  ${linkifyIssueRefs(l, linkOpts)}`,
+    );
 
-    return `\n\n- ${prefix}${firstLine}\n${futureLines
-      .map((l) => `  ${l}`)
-      .join("\n")}`;
+    return `\n\n- ${prefix}${summaryFirstLine}\n${summaryFutureLines.join("\n")}`;
   },
 };
 

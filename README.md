@@ -108,6 +108,8 @@ Fixed an annoying bug that crashed the app.
 
 ## Example Output
 
+Bare `#123` issue/PR references in changeset summaries are automatically linked to the repository's issues (while existing Markdown links are preserved).
+
 By default (without exclusions), a changeset entry will be formatted like this in your `CHANGELOG.md`:
 
 > - [#42](https://github.com/org/repo/pull/42) [`7c3aed7`](https://github.com/org/repo/commit/7c3aed7) Thanks [@ncontiero](https://github.com/ncontiero)! - Fixed an annoying bug that crashed the app.
