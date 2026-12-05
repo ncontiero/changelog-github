@@ -92,6 +92,8 @@ Fixed an annoying bug that crashed the app.
 
 _Note: `pr`/`pull`, `commit`, `author`/`authors`, and `user`/`users` are supported. When both frontmatter metadata and summary directives are present, frontmatter takes precedence for `pr` and `commit`, while authors are merged._
 
+_Note: `changesets/action` (as of `v2.1.2`) bundles an older `@changesets/parse` that does not support `_:`. Repositories using `changesets/action` should use Summary Text Directives until `changesets/action` updates._
+
 ### Summary Text Directives
 
 ```markdown
