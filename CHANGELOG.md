@@ -1,5 +1,19 @@
 # @ncontiero/changelog-github
 
+## 3.2.0
+
+### Minor Changes
+
+- [`0cefffc`](https://github.com/ncontiero/changelog-github/commit/0cefffc9c95cd58263937167bea11f049264d741) - feat: support frontmatter metadata overrides (`_:`) in `getReleaseLine`
+
+- [`a3e4b22`](https://github.com/ncontiero/changelog-github/commit/a3e4b2281c0af611810d844b6dd9edb9c635f28a) - feat: support `GITHUB_SERVER_URL` and `GITHUB_REPOSITORY` environment variable fallback
+
+- [`7fbd252`](https://github.com/ncontiero/changelog-github/commit/7fbd2522588b6203bd5fcada5367b8cf9484acf1) - feat: auto-link issue and PR references (`[#123](https://github.com/ncontiero/changelog-github/issues/123)`) in changelog summaries
+
+### Patch Changes
+
+- [`6185938`](https://github.com/ncontiero/changelog-github/commit/618593851af326f27183b5617c6e9860d5c9714a) - chore: declare supported Node.js `engines` (`^22.21 || ^24.10 || >=26`) in `package.json`
+
 ## 3.1.0
 
 ### Minor Changes
