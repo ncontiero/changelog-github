@@ -1,10 +1,11 @@
 import type { ChangelogFunctions } from "@changesets/types";
 
 import { getCommitInfo, getPullRequestInfo } from "@changesets/get-github-info";
+import { getRepo, readEnv } from "./env";
 import { resolveOverrides } from "./overrides";
 
 interface Options {
-  repo: string;
+  repo?: string;
   exclude?: {
     pr?: boolean;
     user?: boolean;
@@ -13,30 +14,13 @@ interface Options {
   ignoreUsers?: string[];
 }
 
-function getRepo(options?: Options | null | Record<string, unknown>) {
-  let repo: string | undefined;
-  if (options && "repo" in options) {
-    repo =
-      typeof options.repo === "string" && options.repo
-        ? options.repo
-        : undefined;
-  }
-
-  if (!repo) {
-    throw new Error(
-      'Please provide a repo to this changelog generator like this:\n"changelog": ["@ncontiero/changelog-github", { "repo": "org/repo" }]',
-    );
-  }
-  return repo;
-}
-
 const changelogFunctions: ChangelogFunctions = {
   getDependencyReleaseLine: async (
     changesets,
     dependenciesUpdated,
     options,
   ) => {
-    const repo = getRepo(options);
+    const repo = await getRepo(options);
     if (dependenciesUpdated.length === 0) return "";
 
     const changesetLink = `- Updated dependencies [${(
@@ -60,7 +44,8 @@ const changelogFunctions: ChangelogFunctions = {
   },
   getReleaseLine: async (changeset, _, opts) => {
     const options = opts as unknown as Options | undefined;
-    const repo = getRepo(options);
+    const repo = await getRepo(options);
+    const { GITHUB_SERVER_URL } = await readEnv();
 
     const { exclude } = options ?? {};
     const excludePr = exclude?.pr || false;
@@ -99,7 +84,7 @@ const changelogFunctions: ChangelogFunctions = {
 
       if (commitOverride) {
         const shortCommitId = commitOverride.slice(0, 7);
-        links.commit = `[\`${shortCommitId}\`](https://github.com/${repo}/commit/${commitOverride})`;
+        links.commit = `[\`${shortCommitId}\`](${GITHUB_SERVER_URL}/${repo}/commit/${commitOverride})`;
       }
     } else if (commitToFetchFrom) {
       const info = await getCommitInfo({ commit: commitToFetchFrom, repo });
@@ -116,7 +101,7 @@ const changelogFunctions: ChangelogFunctions = {
       );
       if (usersToThank.length > 0) {
         users = usersToThank
-          .map((u) => `[@${u}](https://github.com/${u})`)
+          .map((u) => `[@${u}](${GITHUB_SERVER_URL}/${u})`)
           .join(", ");
       }
     } else if (userLogin && !ignoreUsers.has(userLogin.toLowerCase())) {

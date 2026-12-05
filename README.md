@@ -34,6 +34,8 @@ Then, add it to your `.changeset/config.json`:
 
 ## Configuration
 
+`repo` defaults to `process.env.GITHUB_REPOSITORY` (automatically set in GitHub Actions), so you can omit it when running only in CI. `GITHUB_SERVER_URL` is also supported (via `process.env` or `.env`) for GitHub Enterprise instances.
+
 You can customize the generated changelog by providing an `exclude` object. This is useful if you want to keep your changelogs cleaner by removing pull requests, commits, or author mentions.
 
 ```json

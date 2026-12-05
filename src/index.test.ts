@@ -1,6 +1,6 @@
 import type { CommitInfo, PullRequestInfo } from "@changesets/get-github-info";
 import { parseChangesetFile as parse } from "@changesets/parse";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import changelogFunctions from ".";
 
 const { getReleaseLine } = changelogFunctions;
@@ -565,6 +565,49 @@ describe("frontmatter metadata overrides", () => {
       ),
     ).toEqual(
       `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+  });
+});
+
+describe("environment variable fallback", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("falls back to GITHUB_REPOSITORY when options.repo is omitted", async () => {
+    vi.stubEnv("GITHUB_REPOSITORY", repo);
+
+    const [changeset, type] = getChangeset("", changeData.commit);
+    expect(await getReleaseLine(changeset, type, {})).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`bf8e488\`](https://github.com/ncontiero/dkcutter/commit/bf8e488) Thanks [@ncontiero](https://github.com/ncontiero)! - something\n`,
+    );
+  });
+
+  it("uses GITHUB_SERVER_URL and strips trailing slashes for overridden commit and user links", async () => {
+    vi.stubEnv("GITHUB_SERVER_URL", "https://github.enterprise.local///");
+
+    expect(
+      await getReleaseLine(
+        ...getChangesetWithMetadata(
+          [
+            `  pr: ${changeData.pull}`,
+            `  commit: 5d18840`,
+            `  author: ncontiero`,
+          ].join("\n"),
+          undefined,
+        ),
+      ),
+    ).toEqual(
+      `\n\n- [#134](https://github.com/ncontiero/dkcutter/pull/134) [\`5d18840\`](https://github.enterprise.local/ncontiero/dkcutter/commit/5d18840) Thanks [@ncontiero](https://github.enterprise.local/ncontiero)! - something\n`,
+    );
+  });
+
+  it("throws when neither options.repo nor GITHUB_REPOSITORY is set", async () => {
+    vi.stubEnv("GITHUB_REPOSITORY", "");
+
+    const [changeset, type] = getChangeset("", changeData.commit);
+    await expect(getReleaseLine(changeset, type, {})).rejects.toThrow(
+      "GITHUB_REPOSITORY",
     );
   });
 });
