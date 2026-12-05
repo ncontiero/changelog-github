@@ -42,6 +42,8 @@
     "lint": "eslint .",
     "lint:fix": "pnpm lint --fix",
     "test": "vitest run",
+    "test:changed": "vitest run --since-last-run",
+    "test:failed": "vitest run --last-failed",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "changeset": "changeset"
