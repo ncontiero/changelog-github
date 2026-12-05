@@ -1,9 +1,9 @@
 import type { ChangelogFunctions } from "@changesets/types";
 
 import { getCommitInfo, getPullRequestInfo } from "@changesets/get-github-info";
-import { getRepo, readEnv } from "./env";
-import { linkifyIssueRefs } from "./markdown";
-import { resolveOverrides } from "./overrides";
+import { getRepo, readEnv } from "./env.ts";
+import { linkifyIssueRefs } from "./markdown.ts";
+import { resolveOverrides } from "./overrides.ts";
 
 interface Options {
   repo?: string;
