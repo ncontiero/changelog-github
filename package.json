@@ -2,7 +2,7 @@
   "name": "@ncontiero/changelog-github",
   "type": "module",
   "version": "3.2.0",
-  "packageManager": "pnpm@12.27.0",
+  "packageManager": "pnpm@12.29.0",
   "description": "A custom changelog entry generator for Changesets on GitHub. Features advanced exclusion options, summary overrides, and links to commits, PRs, and authors.",
   "author": {
     "name": "Nicolas Contiero",
@@ -56,10 +56,10 @@
     "@changesets/parse": "1.1.0",
     "@changesets/types": "7.1.0",
     "@ncontiero/eslint-config": "8.6.2",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
     "eslint": "10.16.0",
-    "tsdown": "0.23.8",
+    "tsdown": "0.23.10",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vitest": "5.1.2"
   },
